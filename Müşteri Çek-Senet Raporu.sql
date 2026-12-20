@@ -1,0 +1,37 @@
+/* Müşteri Çek-Senet Raporu (Muhasebeleşme Durumu ile) | Yer tutucular: {FIRMNR}, {PERIODNRPP} */
+
+SELECT
+    ISNULL(NULLIF(CS.NEWSERINO, ''), CS.SERINO) AS SERINO,
+    ISNULL(CS.BANKNAME, '') AS BANKA_ADI,
+    CASE WHEN CS.DOC = 0 THEN 'M.Ç.' ELSE 'M.S.' END AS TUR,
+    CS.DUEDATE AS VADE,
+    CS.AMOUNT AS TUTAR,
+    CASE CS.CURRSTAT
+        WHEN 0 THEN 'Portföy'
+        WHEN 1 THEN 'Portföy'
+        WHEN 2 THEN 'Ciro Edildi'
+        WHEN 3 THEN 'Teminata Verildi'
+        WHEN 4 THEN 'Tahsile Verildi'
+        WHEN 6 THEN 'İade Edildi'
+        WHEN 7 THEN 'Karşılıksız'
+        WHEN 8 THEN 'Tahsil Edildi'
+        ELSE 'Diğer'
+    END AS DURUM,
+    ISNULL(CS.OWING, '') AS BORCLU_CARI,
+    ISNULL(CS.KEFIL, '') AS CIRO_EDEN,
+    CS.SETDATE AS DUZEN_TARIH,
+    CASE
+        WHEN EXISTS (
+            SELECT 1
+            FROM LG_{FIRMNR}_{PERIODNRPP}_CSTRANS TR WITH(NOLOCK)
+            JOIN LG_{FIRMNR}_{PERIODNRPP}_CSROLL R WITH(NOLOCK)
+                ON TR.ROLLREF = R.LOGICALREF
+            WHERE TR.CSREF = CS.LOGICALREF
+              AND R.ACCFICHEREF > 0
+        ) THEN 'MUHASEBELEŞTİ'
+        ELSE 'MUHASEBELEŞMEDİ'
+    END AS MUHASEBE_DURUMU
+FROM LG_{FIRMNR}_{PERIODNRPP}_CSCARD CS WITH(NOLOCK)
+WHERE CS.DUEDATE BETWEEN '2026-01-01' AND '2026-12-31'
+  AND ISNULL(CS.CANCELLED, 0) = 0
+ORDER BY CS.DUEDATE;

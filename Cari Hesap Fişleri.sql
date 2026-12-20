@@ -1,0 +1,22 @@
+/* Cari Hesap Fişleri (Serbest Meslek Makbuzu ve Kur Farkı) | Yer tutucular: {FIRMNR}, {PERIODNRPP} */
+
+SELECT
+    CLD.CODE AS [Cari Kodu],
+    CLD.DEFINITION_ AS [Cari Unvan],
+    CASE
+        WHEN CLF.TRCODE = 46 THEN 'Alınan Serbest Meslek Makbuzu'
+        WHEN CLF.TRCODE = 6  THEN 'Kur Farkı Fişi'
+    END AS [Fiş Türü],
+    CLF.DATE_ AS [Tarih],
+    CLF.TRANNO AS [Fiş No],
+    CLF.DOCODE AS [Belge No],
+    CLF.LINEEXP AS [Açıklama],
+    CLF.AMOUNT AS [Matrah],
+    CLF.VATRATE AS [KDV Oranı],
+    (CLF.AMOUNT * CLF.VATRATE / 100) AS [KDV Tutarı]
+FROM LG_{FIRMNR}_{PERIODNRPP}_CLFLINE CLF WITH(NOLOCK)
+LEFT JOIN LG_{FIRMNR}_CLCARD CLD WITH(NOLOCK) ON CLF.CLIENTREF = CLD.LOGICALREF
+WHERE CLF.TRCODE IN (46, 6)
+  AND CLF.DATE_ BETWEEN '2026-01-01' AND '2026-12-31'
+  AND CLF.CANCELLED = 0
+ORDER BY CLF.DATE_, CLF.TRANNO;
